@@ -17,18 +17,15 @@ tokens = {
     'function': 'FUNCTION', #done partial
     'if': 'IF', #done
     'import': 'IMPORT', #done
-    'from' : 'FROM',
-    'everything' : 'ALL',
+    'from' : 'FROM',#done
+    'everything' : 'ALL',#done
     'in': 'IN',
-    'instanceof': 'INSTANCEOF',
-    'new': 'NEW',
     'return': 'RETURN', #done
     'super': 'SUPER',
     'match': 'MATCH', #done
     'throw': 'THROW', #done
     'try': 'TRY',#done
-    'typeof': 'TYPEOF',
-    'void': 'VOID',
+    'None' : 'NONE',
     'while': 'WHILE', #done
     'with': 'WITH',
     'yield': 'YIELD',

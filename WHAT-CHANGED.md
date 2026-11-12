@@ -1,10 +1,5 @@
 # MAGICHROMA
 ## BY GODLYITSELF
 
-## ADDED `import` statement
-you can do `from name import name2` or `import name2`
-Here, `name2` can be `everything`, content names seperated by comma like `func1, const2, var3` or simply `stuff`
-On the other hand `name` is merely the name of the file.
-
-You can also use aliases like `...import name as stuff`
-Here, `stuff` will be the new name of `name`. Again, here no commas or `everything` can be used. That's why I used `name` isntead of `name2`.
+## EXPERIMENTAL ADDITON : `expressions.py` AND ABSTRACTION OF `parser.py`
+If you've read the code, then you know its like duct taped atp. Mainly expressions need an overhaul. So I used ChatGPT to generate me a new `parse_expression`. 2 things occured, 1<sup>st</sup> that it's like ~300 lines and 2<sup>nd</sup> that it had lots of functions which I dont have, like for lists and sets and dicts and what not. So, I took commonly used helper functions of `parser.py` to new `utils_parser.py` and imported everything manually to both files. The main support will continue for both, I'll probably make a branch for new expressions function, then finally merge it.
