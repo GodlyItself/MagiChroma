@@ -14,6 +14,7 @@ typed node, and statement bodies are arrays of nodes:
 - `ForStatement`: `test`, `body`
 - `AssignmentStatement`: `target`, `value`
 - `ExpressionStatement`: `expression`
+- `ArrowFunction`: `id`, `params`, `body`, `expression`
 - `BinaryExpression`: `operator`, `left`, `right`
 - `UnaryExpression`: `operator`, `argument`
 - `CallExpression`: `callee`, `arguments`
@@ -21,3 +22,7 @@ typed node, and statement bodies are arrays of nodes:
 
 An `if`/`elif` chain is represented as nested `IfStatement` nodes in
 `alternate`; the final `else` is a `BlockStatement`, or `null` when absent.
+
+Semicolons are optional statement terminators; line endings also separate
+statements. Line breaks after an operator or argument comma continue the
+current expression.

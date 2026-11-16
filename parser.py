@@ -85,6 +85,32 @@ def parse_statement(export=False):
         pass
     return statement
 
+
+def _skip_eols():
+    while consume_if("EOL"):
+        pass
+
+
+def _is_parenthesized_arrow():
+    state = _state()
+    if peek() != "LPAREN":
+        return False
+
+    depth = 0
+    for index in range(state["cursor"], len(state["tokens"])):
+        token = state["tokens"][index]
+        if token == "LPAREN":
+            depth += 1
+        elif token == "RPAREN":
+            depth -= 1
+            if depth == 0:
+                following = state["tokens"][index + 1:]
+                while following and following[0] == "EOL":
+                    following = following[1:]
+                return bool(following) and following[0] == "ARROW"
+    return False
+
+
 def parse_continue_statement():
     state = _state()
     if state.get("loop_depth", 0) == 0:
@@ -192,9 +218,11 @@ def parse_function_declaration(arrow=False):
     expect("LPAREN")
     parameters = []
     while peek() != "RPAREN":
-        print(peek())
         if not peek():
             raise SyntaxError(f"Unterminated parameter list for function '{name}'")
+        _skip_eols()
+        if peek() == "RPAREN":
+            break
         parameter_name = consume()
         if not is_identifier(parameter_name):
             raise SyntaxError(
@@ -226,9 +254,20 @@ def parse_function_declaration(arrow=False):
             expect("COMMA")
     consume()
     identifier = node("Identifier", name=name if name else None)
-    if peek() == "ARROW":
+    if arrow:
+        _skip_eols()
         expect("ARROW")
-    
+
+        expression_body = peek() != "LBRACE"
+        body = parse_expression() if expression_body else parse_block()
+        return node(
+            "ArrowFunction",
+            id=identifier,
+            params=parameters,
+            body=body,
+            expression=expression_body,
+        )
+
     body = parse_block()
     declaration = node(
         "FunctionDeclaration",
@@ -347,6 +386,8 @@ def parse_do_statement():
 
 def parse_return_statement():
     expect("RETURN")
+    if peek() in ("EOL", "SEMICOLON", "RBRACE", ""):
+        return node("ReturnStatement", expression=None)
     return_statement = parse_expression()
     return node(
         "ReturnStatement",
@@ -413,30 +454,104 @@ def parse_import_statement(): ##lowk peek code; pun intended.
         import_all=import_all
     )
 
-def parse_expression(condition=False):
+def parse_expression(condition=False, min_binding_power=0):
     state = _state()
+    _skip_eols()
     token = peek()
-    
+
     if not token:
         raise SyntaxError(f"Expected an expression at position {state["cursor"]}")
-    else:
-        if is_number(token):
-            return node(
-                "NumberExpression",
-                value=token
+
+    if token == "LPAREN":
+        if _is_parenthesized_arrow():
+            return parse_function_declaration(arrow=True)
+        consume()
+        expression = parse_expression()
+        _skip_eols()
+        expect("RPAREN")
+        left = expression
+    elif token in ("NOT", "BANG", "MINUS", "PLUS"):
+        operator = consume()
+        left = node(
+            "UnaryExpression",
+            operator=TOKEN_TEXT[operator],
+            argument=parse_expression(min_binding_power=70),
+        )
+    elif is_number(token):
+        consume()
+        left = node("NumericLiteral", value=token)
+    elif token.startswith(("'", '"')):
+        consume()
+        left = node("StringLiteral", value=token[1:-1])
+    elif is_identifier(token):
+        name = consume()
+        if peek() == "ARROW":
+            parameter = node(
+                "Parameter",
+                id=node("Identifier", name=name),
+                annotation=None,
             )
-        elif token == "LPAREN": # Arrow Functions
-            func = parse_function_declaration(arrow=True)
-            func["type"] = "ArrowFunction"
-            return node(func)
-        return None
+            consume()
+            expression_body = peek() != "LBRACE"
+            body = parse_expression() if expression_body else parse_block()
+            return node(
+                "ArrowFunction",
+                id=node("Identifier", name=None),
+                params=[parameter],
+                body=body,
+                expression=expression_body,
+            )
+        left = node("Identifier", name=name)
+    else:
+        raise SyntaxError(
+            f"Expected an expression, but found '{token}' "
+            f"at position {state['cursor']}"
+        )
+
+    while True:
+        token = peek()
+        if token == "LPAREN":
+            consume()
+            arguments = []
+            _skip_eols()
+            while peek() != "RPAREN":
+                if not peek():
+                    raise SyntaxError("Unterminated argument list")
+                arguments.append(parse_expression())
+                _skip_eols()
+                if peek() != "RPAREN":
+                    expect("COMMA")
+                    _skip_eols()
+            consume()
+            left = node("CallExpression", callee=left, arguments=arguments)
+            continue
+
+        binding_power = BINDING_POWER.get(token, 0)
+        if binding_power == 0:
+            break
+        if binding_power <= min_binding_power:
+            break
+
+        operator = consume()
+        _skip_eols()
+        right_binding_power = (
+            binding_power - 1 if operator == "POWER" else binding_power
+        )
+        right = parse_expression(min_binding_power=right_binding_power)
+        left = node(
+            "BinaryExpression",
+            operator=TOKEN_TEXT[operator],
+            left=left,
+            right=right,
+        )
+
+    return left
 
 
 def parse(input_):
     state = {
         "tokens": input_,
         "cursor": 0,
-        "binding_power_stack": [0],
         "terminators": [],
     }
     state_token = _parser_state.set(state)

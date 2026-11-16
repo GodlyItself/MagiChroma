@@ -20,7 +20,8 @@ try:
     print(logo)
     install(show_locals=True)
 
-    input_stream = "let x = () => { let x = 1}"
+    input_stream =\
+        """let x = 1; x = 2"""
     print(lexer.lexer(input_stream))
     pprint(parser.parse(lexer.lexer(input_stream)))
 except KeyboardInterrupt:

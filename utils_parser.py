@@ -76,4 +76,8 @@ def expect(expected_type):
     return consume()
 
 def is_identifier(token):
-    return token.isidentifier() and token not in tokens
+    return (
+        token.isidentifier()
+        and token not in tokens
+        and token not in tokens.values()
+    )
