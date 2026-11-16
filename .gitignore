@@ -4,3 +4,7 @@ settings.json
 .vscode/
 .venv/
 test.py
+.idea/
+sources/
+pyproject.toml
+# still using vsc tunnel btw

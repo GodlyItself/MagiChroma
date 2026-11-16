@@ -1,6 +1,13 @@
 from contextvars import ContextVar
-from token_list import tokens, types
 
+from token_list import tokens
+
+def is_number(string):
+    try:
+        complex(string)
+        return True
+    except (ValueError, TypeError):
+        return False
 TOKEN_TEXT = {token_type: text for text, token_type in tokens.items()}
 BINDING_POWER = {
     "OR": 10,

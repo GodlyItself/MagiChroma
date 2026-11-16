@@ -1,12 +1,6 @@
-
-from utils_parser import _state, TOKEN_TEXT, BINDING_POWER, _parser_state, peek, node, consume, expect, consume_if, is_identifier
-from expressions import parse_expression
+from utils_parser import _state, TOKEN_TEXT, BINDING_POWER, _parser_state, peek, node, consume, expect, consume_if, is_identifier, is_number
 from token_list import tokens, types
-
-
-
-
-
+tokens_list = tokens
 def parse_statements():
     state = _state()
     body = []
@@ -182,18 +176,23 @@ def parse_expression_statement():
     return statement
 
 
-def parse_function_declaration():
-    expect("FUNCTION")
-    name = consume()
-    if not is_identifier(name):
-        raise SyntaxError(
-            f"Expected a function name, but found '{name}' "
-            f"at position {_state()['cursor'] - 1}"
-        )
-
+def parse_function_declaration(arrow=False):
+    if not arrow:
+        expect("FUNCTION")
+        name = consume()
+        
+        if not is_identifier(name):
+            raise SyntaxError(
+                f"Expected a function name, but found '{name}' "
+                f"at position {_state()['cursor'] - 1}"
+            )
+    else:
+        name = None
+    
     expect("LPAREN")
     parameters = []
     while peek() != "RPAREN":
+        print(peek())
         if not peek():
             raise SyntaxError(f"Unterminated parameter list for function '{name}'")
         parameter_name = consume()
@@ -208,14 +207,14 @@ def parse_function_declaration():
             raise SyntaxError(
                 f"Duplicate parameter '{parameter_name}' in function '{name}'"
             )
-
+        
         annotation = None
         if peek() == "COLON":
             consume()
             annotation = consume()
             if annotation not in types:
                 raise SyntaxError(f"Unknown parameter type '{annotation}'")
-
+        
         identifier = node("Identifier", name=parameter_name)
         parameter = node(
             "Parameter",
@@ -225,9 +224,11 @@ def parse_function_declaration():
         parameters.append(parameter)
         if peek() != "RPAREN":
             expect("COMMA")
-
     consume()
-    identifier = node("Identifier", name=name)
+    identifier = node("Identifier", name=name if name else None)
+    if peek() == "ARROW":
+        expect("ARROW")
+    
     body = parse_block()
     declaration = node(
         "FunctionDeclaration",
@@ -326,6 +327,7 @@ def parse_match_case():
     return node(
         "MatchCaseStatement",
         MatchExpression=to_match,
+        case_expr=case_expr,
         Cases=cases,
         Default=default_block if default else None
     )
@@ -413,113 +415,21 @@ def parse_import_statement(): ##lowk peek code; pun intended.
 
 def parse_expression(condition=False):
     state = _state()
-    token = consume()
-
+    token = peek()
+    
     if not token:
-        raise SyntaxError(f"Expected an expression at position {state['cursor']}")
-
-    if token == "NOT":
-        state["binding_power_stack"].append(30)
-
-        try:
-            argument = parse_expression()
-        finally:
-            state["binding_power_stack"].pop()
-
-        left = node(
-            "UnaryExpression",
-            operator="not",
-            argument=argument,
-        )
-
-    elif token in ("PLUS", "MINUS"):
-        state["binding_power_stack"].append(70)
-
-        try:
-            argument = parse_expression()
-        finally:
-            state["binding_power_stack"].pop()
-
-        left = node(
-            "UnaryExpression",
-            operator=TOKEN_TEXT[token],
-            argument=argument,
-        )
-
-    elif token == "LPAREN":
-        state["binding_power_stack"].append(0)
-
-        try:
-            left = parse_expression()
-        finally:
-            state["binding_power_stack"].pop()
-
-        expect("RPAREN")
-
-    elif token.isdigit():
-        left = node("NumericLiteral", value=int(token))
-
-    elif token[:1] in ('"', "'") and token[-1:] == token[:1]:
-        left = node("StringLiteral", value=token[1:-1])
-
-    elif is_identifier(token):
-        left = node("Identifier", name=token)
-
+        raise SyntaxError(f"Expected an expression at position {state["cursor"]}")
     else:
-        raise SyntaxError(
-            f"Unexpected token starting an expression: '{token}' "
-            f"at position {state['cursor'] - 1}"
-        )
-
-    while state["binding_power_stack"][-1] < BINDING_POWER.get(peek(), 0):
-
-        operator = consume()
-
-        if operator == "LPAREN":
-            arguments = []
-
-            if peek() != "RPAREN":
-                state["binding_power_stack"].append(0)
-
-                try:
-                    argument = parse_expression()
-                    arguments.append(argument)
-                    while peek() == "COMMA":
-                        consume()
-                        argument = parse_expression()
-                        arguments.append(argument)
-                finally:
-                    state["binding_power_stack"].pop()
-
-            expect("RPAREN")
-            left = node("CallExpression", callee=left, arguments=arguments)
-            continue
-
-        binding_power = BINDING_POWER[operator]
-        right_binding_power = binding_power - (operator == "POWER")
-        state["binding_power_stack"].append(right_binding_power)
-
-        try:
-            right = parse_expression()
-        finally:
-            state["binding_power_stack"].pop()
-            
-        left = node(
-            "BinaryExpression",
-            operator=TOKEN_TEXT[operator],
-            left=left,
-            right=right,
-        )
-
-    if condition and left["type"] == "Identifier":
-        left = node(
-            "BinaryExpression",
-            operator="==",
-            left=left,
-            right=node("BooleanLiteral", value=True),
-        )
-
-    return left
+        if is_number(token):
+            return node(
+                "NumberExpression",
+                value=token
+            )
+        elif token == "LPAREN": # Arrow Functions
+            func = parse_function_declaration(arrow=True)
+            func["type"] = "ArrowFunction"
+            return node(func)
+        return None
 
 
 def parse(input_):
