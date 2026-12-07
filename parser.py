@@ -1,5 +1,6 @@
+from token_list import *
 from utils_parser import _state, TOKEN_TEXT, BINDING_POWER, _parser_state, peek, node, consume, expect, consume_if, is_identifier, is_number
-from token_list import tokens, types
+
 tokens_list = tokens
 def parse_statements():
     state = _state()
@@ -72,8 +73,8 @@ def parse_statement(export=False):
             statement = parse_do_statement()
         case "RETURN":
             statement = parse_return_statement()
-        case "THROW":
-            statement = parse_throw_statement()
+        case "THROW" | "RAISE":
+            statement = parse_throw_or_raise_statement()
         case "IMPORT":
             statement = parse_import_statement()
         case "FROM":
@@ -198,6 +199,8 @@ def parse_expression_statement():
             value=value,
         )
         return statement
+    elif peek() == "PLUS_ASSIGN":
+        return node()
     statement = node("ExpressionStatement", expression=expression)
     return statement
 
@@ -394,8 +397,8 @@ def parse_return_statement():
         expression=return_statement
     )
 
-def parse_throw_statement():
-    expect("THROW")
+def parse_throw_or_raise_statement():
+    consume() #consume RAISE or THROW
     throw = parse_expression()
     return node(
         "ThrowStatement",

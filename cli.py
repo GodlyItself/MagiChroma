@@ -1,7 +1,5 @@
-from rich.traceback import install
 from rich.console import Console
-from rich.syntax import Syntax
-
+from rich.traceback import install
 
 import lexer
 import parser
@@ -21,7 +19,7 @@ try:
     install(show_locals=True)
 
     input_stream =\
-        """let x = 1; x = 2"""
+"""let x = 1 + 1"""
     print(lexer.lexer(input_stream))
     pprint(parser.parse(lexer.lexer(input_stream)))
 except KeyboardInterrupt:
