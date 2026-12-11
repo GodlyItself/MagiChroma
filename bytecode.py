@@ -3,62 +3,129 @@ from enum import Enum, auto
 
 class Opcodes(Enum):
     LOAD_CONST = auto()
-    
+    LOAD_VAR = auto()
+    STORE_VAR = auto()
+    ADD = auto()
+    SUB = auto()
+    MUL = auto()
+    DIV = auto()
 
-code = []
-variables = {}
 
 class Bytecoder:
     """
-    #The Bytecoder
     It is used to convert AST from `parser.py` to bytecode for the VM
     """
-    
-    def init(self):
-        self.AST : dict = {}
-        self.code_list = []
-        self.current_node : dict = {}
-        self.current_node_value : int = 0
-        self.variable_slot = {}
-        self.registers = [0] * 16
-    
+
+    REGISTER_COUNT = 16
+
+    def __init__(self):
+        self.AST: dict = {} #the AST input
+        self.code_list = [] #the final opcode-operands list
+        self.variable_slot: dict[str, int] = {}
+        self.allocated_registers: set[int] = set()
+        self.bytecode: list[object] = []
+
     def input(self, ast):
         self.AST = ast
-    
+
     def ralloc(self):
-        """ralloc means register allocation"""
-        try:
-            index = self.registers.index(0)
-            self.registers[self.registers.index(0)] += 1
-            return index
-        except ValueError:
-            return -1
-    
+        for reg in range(self.REGISTER_COUNT):
+            if reg not in self.allocated_registers:
+                self.allocated_registers.add(reg)
+                return reg
+        raise RuntimeError(
+            f"Register exhaustion: all {self.REGISTER_COUNT} registers are in use"
+        )
+
+    def rfree(self, reg):
+        if reg not in self.allocated_registers:
+            raise ValueError(f"Register {reg} is not allocated")
+        self.allocated_registers.remove(reg)
+
     def recursive_bytecoder(self, node):
         if node["type"] == "NumericLiteral":
-            return node["value"]
+            reg = self.ralloc()
+            return [Opcodes.LOAD_CONST, reg, node["value"], 0], reg
+
+        elif node["type"] == "Identifier":
+            slot = self.variable_slot[node["name"]]
+            reg = self.ralloc()
+            return [Opcodes.LOAD_VAR, reg, slot, 0], reg
+
         elif node["type"] == "BinaryExpression":
-            left_side = self.recursive_bytecoder(node["left"])
-            right_side = self.recursive_bytecoder(node["right"])
+            left_code, left_reg = self.recursive_bytecoder(node["left"])
+            right_code, right_reg = self.recursive_bytecoder(node["right"])
             match node["operator"]:
                 case "+":
-                    return left_side + right_side
+                    opcode = Opcodes.ADD
                 case "-":
-                    return left_side - right_side
+                    opcode = Opcodes.SUB
                 case "*":
-                    return left_side * right_side
+                    opcode = Opcodes.MUL
                 case "/":
-                    return left_side / right_side
-    
+                    opcode = Opcodes.DIV
+                case operator : #for any other operator hgima
+                    self.rfree(right_reg)
+                    self.rfree(left_reg)
+                    raise ValueError(f"Unsupported binary operator: {operator}")
+
+            result_reg = self.ralloc()
+            code = (
+                left_code
+                + right_code
+                + [opcode, result_reg, left_reg, right_reg]
+            )
+            self.rfree(left_reg)
+            self.rfree(right_reg)
+            return code, result_reg
+
+        raise ValueError(f"Unsupported expression node: {node['type']}")
+
     def generate_code(self):
+        self.bytecode = []
+        self.variable_slot = {}
+        self.allocated_registers.clear()
         self.code_list = self.AST["body"]
         for node in self.code_list:
-            if node["type"] == "VariableDeclaration" :
-                if node["kind"] == "let":
+            match node["type"]:
+                case "VariableDeclaration":
+                    if node["kind"] != "let":
+                        raise ValueError(
+                            f"Unsupported declaration kind: {node['kind']}"
+                        )
                     name = node["id"]["name"]
-                    value = self.recursive_bytecoder(node["init"])
-                    variables[name] = value
-        print(variables)
+                    slot = len(self.variable_slot)
+                    self.variable_slot[name] = slot
+                    expression_code, result_reg = self.recursive_bytecoder(
+                        node["init"]
+                    )
+                    self.bytecode.extend(
+                        expression_code + [Opcodes.STORE_VAR, slot, result_reg, 0]
+                    )
+                    self.rfree(result_reg)
+
+                case "AssignmentStatement":
+                    name = node["target"]["name"]
+                    slot = self.variable_slot[name]
+                    expression_code, result_reg = self.recursive_bytecoder(
+                        node["value"]
+                    )
+                    self.bytecode.extend(
+                        expression_code + [Opcodes.STORE_VAR, slot, result_reg, 0]
+                    )
+                    self.rfree(result_reg)
+
+                case "ExpressionStatement":
+                    expression_code, result_reg = self.recursive_bytecoder(
+                        node["expression"]
+                    )
+                    self.bytecode.extend(expression_code)
+                    self.rfree(result_reg)
+
+                case statement_type:
+                    raise ValueError(f"Unsupported statement type: {statement_type}")
+
+        return self.bytecode
 
 
 if __name__ == "__main__":
@@ -73,8 +140,18 @@ if __name__ == "__main__":
                 "type": "Identifier",
                 "name": "x"
             },
-            "annotation": None,
             "init": {
+                "type": "NumericLiteral",
+                "value": "0"
+            }
+        },
+        {
+            "type": "AssignmentStatement",
+            "target": {
+                "type": "Identifier",
+                "name": "x"
+            },
+            "value": {
                 "type": "BinaryExpression",
                 "operator": "+",
                 "left": {
@@ -89,4 +166,4 @@ if __name__ == "__main__":
         }
     ]
 })
-    bytecoder.generate_code()
+    print(bytecoder.generate_code())

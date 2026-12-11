@@ -19,7 +19,7 @@ try:
     install(show_locals=True)
 
     input_stream =\
-"""let x = 1 + 1"""
+"""let x = a + 1"""
     print(lexer.lexer(input_stream))
     pprint(parser.parse(lexer.lexer(input_stream)))
 except KeyboardInterrupt:
