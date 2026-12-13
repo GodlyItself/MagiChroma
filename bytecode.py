@@ -173,3 +173,6 @@ if __name__ == "__main__":
     bytecoder.input(AST("let x = []"))
     print(AST("let x = []"))
     print(bytecoder.generate_code())
+    bytecoder.input(AST("let x = [10, 20]"))
+    print(AST("let x = [10, 20]"))
+    print(bytecoder.generate_code())
