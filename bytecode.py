@@ -1,5 +1,7 @@
 from enum import Enum, auto
 
+from cli import AST
+
 
 class Opcodes(Enum):
     LOAD_CONST = auto()
@@ -9,14 +11,17 @@ class Opcodes(Enum):
     SUB = auto()
     MUL = auto()
     DIV = auto()
+    NEWLIST = auto()
+    LIST_APPEND = auto()
 
+null = None
 
 class Bytecoder:
     """
     It is used to convert AST from `parser.py` to bytecode for the VM
     """
 
-    REGISTER_COUNT = 16
+    REGISTER_COUNT = 1024
 
     def __init__(self):
         self.AST: dict = {} #the AST input
@@ -24,6 +29,26 @@ class Bytecoder:
         self.variable_slot: dict[str, int] = {}
         self.allocated_registers: set[int] = set()
         self.bytecode: list[object] = []
+
+    def num(self, s):
+        s = s.strip()
+
+        try:
+            return int(s)
+        except ValueError:
+            pass
+
+        try:
+            return float(s)
+        except ValueError:
+            pass
+
+        try:
+            return complex(s)
+        except ValueError:
+            raise ValueError(
+                f"Cannot convert '{s}' to an int, float, or complex number."
+            )
 
     def input(self, ast):
         self.AST = ast
@@ -51,6 +76,21 @@ class Bytecoder:
             slot = self.variable_slot[node["name"]]
             reg = self.ralloc()
             return [Opcodes.LOAD_VAR, reg, slot, 0], reg
+
+        elif node["type"] == "List":
+            if node["comp"] is not None:
+                raise ValueError("List comprehensions are not supported yet")
+
+            list_reg = self.ralloc()
+            code = [Opcodes.NEWLIST, list_reg, 0, 0]
+
+            for element in node["elements"]:
+                element_code, element_reg = self.recursive_bytecoder(element)
+                code.extend(element_code)
+                code.extend([Opcodes.LIST_APPEND, list_reg, element_reg, 0])
+                self.rfree(element_reg)
+
+            return code, list_reg
 
         elif node["type"] == "BinaryExpression":
             left_code, left_reg = self.recursive_bytecoder(node["left"])
@@ -130,40 +170,6 @@ class Bytecoder:
 
 if __name__ == "__main__":
     bytecoder = Bytecoder()
-    bytecoder.input({
-    "type": "Program",
-    "body": [
-        {
-            "type": "VariableDeclaration",
-            "kind": "let",
-            "id": {
-                "type": "Identifier",
-                "name": "x"
-            },
-            "init": {
-                "type": "NumericLiteral",
-                "value": "0"
-            }
-        },
-        {
-            "type": "AssignmentStatement",
-            "target": {
-                "type": "Identifier",
-                "name": "x"
-            },
-            "value": {
-                "type": "BinaryExpression",
-                "operator": "+",
-                "left": {
-                    "type": "NumericLiteral",
-                    "value": "1"
-                },
-                "right": {
-                    "type": "NumericLiteral",
-                    "value": "1"
-                }
-            }
-        }
-    ]
-})
+    bytecoder.input(AST("let x = []"))
+    print(AST("let x = []"))
     print(bytecoder.generate_code())

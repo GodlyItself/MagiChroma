@@ -31,6 +31,11 @@ tokens = {
     'yield': 'YIELD',
     'enum': 'ENUM',
     'await': 'AWAIT',
+    'lambda': 'LAMBDA',
+    'true': 'TRUE',
+    'false': 'FALSE',
+    'True': 'TRUE',
+    'False': 'FALSE',
 
     # --- 2. Strict Mode & Future Reserved Words ---
     'implements': 'IMPLEMENTS',

@@ -1,4 +1,4 @@
-from token_list import tokens
+from .token_list import tokens
 
 
 def lexer(code: str):

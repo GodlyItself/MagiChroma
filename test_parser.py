@@ -9,6 +9,38 @@ def parse_source(source):
 
 
 class ParserStatementAndArrowTests(unittest.TestCase):
+    def test_list_and_dict_index_reading(self):
+        program = parse_source(
+            "let items = [10, 20]\n"
+            "let lookup = {a: 10}\n"
+            "items[1]\n"
+            "lookup[key]"
+        )
+
+        list_access = program["body"][2]["expression"]
+        dict_access = program["body"][3]["expression"]
+
+        self.assertEqual(list_access["type"], "IndexExpression")
+        self.assertEqual(list_access["object"]["name"], "items")
+        self.assertEqual(list_access["index"]["lower"]["value"], "1")
+        self.assertEqual(dict_access["type"], "IndexExpression")
+        self.assertEqual(dict_access["object"]["name"], "lookup")
+        self.assertEqual(dict_access["index"]["lower"]["name"], "key")
+
+    def test_list_and_dict_index_assignment(self):
+        program = parse_source(
+            "items[index] = value\n"
+            "lookup[key] = 42"
+        )
+
+        list_assignment = program["body"][0]
+        dict_assignment = program["body"][1]
+
+        self.assertEqual(list_assignment["target"]["type"], "IndexExpression")
+        self.assertEqual(list_assignment["target"]["object"]["name"], "items")
+        self.assertEqual(dict_assignment["target"]["type"], "IndexExpression")
+        self.assertEqual(dict_assignment["target"]["object"]["name"], "lookup")
+
     def test_newlines_and_semicolons_separate_statements(self):
         program = parse_source("let first = 1\nlet second = 2; let third = 3")
 

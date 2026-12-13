@@ -1,5 +1,6 @@
-from token_list import *
-from utils_parser import _state, TOKEN_TEXT, BINDING_POWER, _parser_state, peek, node, consume, expect, consume_if, is_identifier, is_number
+from .utils_parser import _state, TOKEN_TEXT, BINDING_POWER, _parser_state, peek, node, consume, expect, consume_if, is_identifier, is_number
+from .expressions import parse_expression
+from lexer.token_list import *
 
 tokens_list = tokens
 def parse_statements():
@@ -188,19 +189,37 @@ def parse_if_statement():
 
 def parse_expression_statement():
     expression = parse_expression()
-    if peek() == "ASSIGN":
-        if expression["type"] != "Identifier":
-            raise SyntaxError("Only variables can be assigned to")
-        consume()
+    assignment_operators = {
+        "ASSIGN": "=",
+        "PLUS_ASSIGN": "+=",
+        "MINUS_ASSIGN": "-=",
+        "MULTIPLY_ASSIGN": "*=",
+        "DIVIDE_ASSIGN": "/=",
+        "MODULO_ASSIGN": "%=",
+        "EXP_ASSIGN": "**=",
+        "LSHIFT_ASSIGN": "<<=",
+        "RSHIFT_ASSIGN": ">>=",
+        "URSHIFT_ASSIGN": ">>>=",
+        "AND_ASSIGN": "&=",
+        "XOR_ASSIGN": "^=",
+        "OR_ASSIGN": "|=",
+    }
+    if peek() in assignment_operators:
+        if expression["type"] not in (
+            "Identifier",
+            "IndexExpression",
+            "MemberExpression",
+        ):
+            raise SyntaxError("Invalid assignment target")
+        operator = assignment_operators[consume()]
         value = parse_expression()
         statement = node(
             "AssignmentStatement",
             target=expression,
             value=value,
+            operator=operator,
         )
         return statement
-    elif peek() == "PLUS_ASSIGN":
-        return node()
     statement = node("ExpressionStatement", expression=expression)
     return statement
 
@@ -340,6 +359,9 @@ def parse_try_catch():
     )
 
 def parse_break_statement():
+    state = _state()
+    if state.get("loop_depth", 0) == 0:
+        raise SyntaxError("Cannot use BREAK outside of loop")
     expect("BREAK")
     return node(
         "BreakStatement"
@@ -456,99 +478,6 @@ def parse_import_statement(): ##lowk peek code; pun intended.
         importables=import_stuff,
         import_all=import_all
     )
-
-def parse_expression(condition=False, min_binding_power=0):
-    state = _state()
-    _skip_eols()
-    token = peek()
-
-    if not token:
-        raise SyntaxError(f"Expected an expression at position {state["cursor"]}")
-
-    if token == "LPAREN":
-        if _is_parenthesized_arrow():
-            return parse_function_declaration(arrow=True)
-        consume()
-        expression = parse_expression()
-        _skip_eols()
-        expect("RPAREN")
-        left = expression
-    elif token in ("NOT", "BANG", "MINUS", "PLUS"):
-        operator = consume()
-        left = node(
-            "UnaryExpression",
-            operator=TOKEN_TEXT[operator],
-            argument=parse_expression(min_binding_power=70),
-        )
-    elif is_number(token):
-        consume()
-        left = node("NumericLiteral", value=token)
-    elif token.startswith(("'", '"')):
-        consume()
-        left = node("StringLiteral", value=token[1:-1])
-    elif is_identifier(token):
-        name = consume()
-        if peek() == "ARROW":
-            parameter = node(
-                "Parameter",
-                id=node("Identifier", name=name),
-                annotation=None,
-            )
-            consume()
-            expression_body = peek() != "LBRACE"
-            body = parse_expression() if expression_body else parse_block()
-            return node(
-                "ArrowFunction",
-                id=node("Identifier", name=None),
-                params=[parameter],
-                body=body,
-                expression=expression_body,
-            )
-        left = node("Identifier", name=name)
-    else:
-        raise SyntaxError(
-            f"Expected an expression, but found '{token}' "
-            f"at position {state['cursor']}"
-        )
-
-    while True:
-        token = peek()
-        if token == "LPAREN":
-            consume()
-            arguments = []
-            _skip_eols()
-            while peek() != "RPAREN":
-                if not peek():
-                    raise SyntaxError("Unterminated argument list")
-                arguments.append(parse_expression())
-                _skip_eols()
-                if peek() != "RPAREN":
-                    expect("COMMA")
-                    _skip_eols()
-            consume()
-            left = node("CallExpression", callee=left, arguments=arguments)
-            continue
-
-        binding_power = BINDING_POWER.get(token, 0)
-        if binding_power == 0:
-            break
-        if binding_power <= min_binding_power:
-            break
-
-        operator = consume()
-        _skip_eols()
-        right_binding_power = (
-            binding_power - 1 if operator == "POWER" else binding_power
-        )
-        right = parse_expression(min_binding_power=right_binding_power)
-        left = node(
-            "BinaryExpression",
-            operator=TOKEN_TEXT[operator],
-            left=left,
-            right=right,
-        )
-
-    return left
 
 
 def parse(input_):

@@ -1,6 +1,6 @@
 from contextvars import ContextVar
 
-from token_list import tokens
+from lexer.token_list import tokens
 
 def is_number(string):
     try:
@@ -10,10 +10,15 @@ def is_number(string):
         return False
 TOKEN_TEXT = {token_type: text for text, token_type in tokens.items()}
 BINDING_POWER = {
-    "OR": 10,
     "OR_OR": 10,
-    "AND": 20,
+    "PIPE": 11,
+    "OR": 10,
     "AND_AND": 20,
+    "AND": 20,
+    "AMPERSAND": 25,
+    "CARET": 26,
+    "SHIFT_LEFT": 30,
+    "SHIFT_RIGHT": 30,
     "LESS_THAN": 35,
     "GREATER_THAN": 35,
     "LESS_EQUAL": 35,
@@ -81,3 +86,7 @@ def is_identifier(token):
         and token not in tokens
         and token not in tokens.values()
     )
+
+def _skip_eols():
+    while consume_if("EOL"):
+        pass
