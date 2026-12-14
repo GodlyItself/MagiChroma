@@ -7,4 +7,8 @@ test.py
 .idea/
 sources/
 pyproject.toml
-# still using vsc tunnel btw
+test_bytecode.py
+test_engine.py
+test_expression.py
+test_parser.py
+# no more vsc tunnel 😭

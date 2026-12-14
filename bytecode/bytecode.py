@@ -1,7 +1,11 @@
 from enum import Enum, auto
 
-from cli import AST
+from lexer.lexer import lexer
+from parser.parser import parse
 
+
+def AST(code):
+    return parse(lexer(code))
 
 class Opcodes(Enum):
     LOAD_CONST = auto()
@@ -13,6 +17,7 @@ class Opcodes(Enum):
     DIV = auto()
     NEWLIST = auto()
     LIST_APPEND = auto()
+    PRINT = auto()
 
 null = None
 
@@ -21,7 +26,7 @@ class Bytecoder:
     It is used to convert AST from `parser.py` to bytecode for the VM
     """
 
-    REGISTER_COUNT = 1024
+    REGISTER_COUNT = 16
 
     def __init__(self):
         self.AST: dict = {} #the AST input
@@ -168,11 +173,9 @@ class Bytecoder:
         return self.bytecode
 
 
-if __name__ == "__main__":
+def bytecode(code):
     bytecoder = Bytecoder()
-    bytecoder.input(AST("let x = []"))
-    print(AST("let x = []"))
-    print(bytecoder.generate_code())
-    bytecoder.input(AST("let x = [10, 20]"))
-    print(AST("let x = [10, 20]"))
-    print(bytecoder.generate_code())
+    bytecoder.input(AST(code))
+    # print(AST(code))
+    # bytecoder.input(AST(code))
+    return bytecoder.generate_code()
