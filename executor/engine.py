@@ -8,25 +8,37 @@ registers = [0] * 16 #The number of total variables, to edit here also edit byte
 variables = [] #Variables slot
 
 def execute(code: list[object]) -> None:
-    instruction_size = 4
-    if len(code) % instruction_size:
+    pc = 0
+    if len(code) % 4:
         raise ValueError("Bytecode must contain complete 4-item instructions")
+    else:
+        instruction_count = len(code) // 4
 
-    for offset in range(0, len(code), instruction_size):
-        match code[offset]:
+    while pc < instruction_count:
+        offset = pc * 4
+        opcode, a, b, c = code[offset:offset + 4]
+        next_pc = pc + 1
+
+        match opcode:
             case Opcodes.LOAD_CONST:
-                registers[code[offset + 1]] = code[offset + 2]
+                registers[a] = b
 
-            case Opcodes.PRINT: #This is only for test.
-                print(registers[code[offset + 1]])
+            case Opcodes.PRINT:
+                print(registers[a])
 
             case Opcodes.STORE_VAR:
-                variables.append(registers[code[offset + 2]])
+                if a >= len(variables):
+                    variables.extend([None] * (a + 1 - len(variables)))
+                variables[a] = registers[b]
 
             case Opcodes.LOAD_VAR:
-                registers[code[offset + 1]] = variables[code[offset + 2]]
+                registers[a] = variables[b]
 
             case Opcodes.JMP:
-                ...
-            case opcode:
-                raise NotImplementedError(f"Unsupported opcode: {opcode}")
+                next_pc = a
+
+            case Opcodes.JIF:
+                if not registers[a]:
+                    next_pc = b
+
+        pc = next_pc
