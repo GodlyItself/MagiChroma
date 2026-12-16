@@ -18,6 +18,11 @@ class Opcodes(Enum):
     NEWLIST = auto()
     LIST_APPEND = auto()
     PRINT = auto()
+    EQ = auto()
+    LT = auto()
+    NOT = auto()
+    JMP = auto()
+    JIF = auto()
 
 null = None
 

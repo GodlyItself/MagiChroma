@@ -16,11 +16,17 @@ def execute(code: list[object]) -> None:
         match code[offset]:
             case Opcodes.LOAD_CONST:
                 registers[code[offset + 1]] = code[offset + 2]
+
             case Opcodes.PRINT: #This is only for test.
                 print(registers[code[offset + 1]])
+
             case Opcodes.STORE_VAR:
                 variables.append(registers[code[offset + 2]])
+
             case Opcodes.LOAD_VAR:
                 registers[code[offset + 1]] = variables[code[offset + 2]]
+
+            case Opcodes.JMP:
+                ...
             case opcode:
                 raise NotImplementedError(f"Unsupported opcode: {opcode}")
