@@ -21,13 +21,13 @@ The trailing 0 is present as each opcode must have 4 parts
 LOAD_CONST [register] [value] 0
 LOAD_VAR [register] [slot] 0
 STORE_VAR [slot] [register] 0
-NEWLIST [slot] [register] 0
 ```
 
 ## Debugging
 
 ```opcode
 PRINT [register]
+PRINT_VARIABLE [register containing variable slot]
 ```
 
 ## Flow
@@ -35,7 +35,7 @@ PRINT [register]
 ```opcode
 EQ [output register] [A] [B] ; register = 1 if A == B else 0
 LT [output register] [A] [B] ; evaluates A > B
-NOT [result register] [A] 0; Use NOT [toggle register] 0 0 too
+NOT [result register] [A] 0
 JMP [register] 0 0; Jump to instruction at index value of register
 JIF [condition register] [index register] 0 ; Jump if cond == 0
 ```
