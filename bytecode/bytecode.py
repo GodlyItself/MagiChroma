@@ -30,6 +30,7 @@ class Opcodes(Enum):
     JMP = auto()
     JMP_D = auto()
     JIF = auto()
+    MOVE = auto()
 
 null = None
 
@@ -43,8 +44,9 @@ class Bytecoder:
     def __init__(self):
         self.AST: dict = {} #the AST input
         self.code_list = [] #the final opcode-operands list
-        self.variable_slot: dict[str, int] = {}
+        self.variable_register: dict[str, int] = {}
         self.allocated_registers: set[int] = set()
+        self.permanent_registers: set[int] = set()
         self.bytecode: list[object] = []
 
     def num(self, s):
@@ -70,10 +72,12 @@ class Bytecoder:
     def input(self, ast):
         self.AST = ast
 
-    def ralloc(self):
+    def ralloc(self, var=False):
         for reg in range(self.REGISTER_COUNT):
             if reg not in self.allocated_registers:
                 self.allocated_registers.add(reg)
+                if var:
+                    self.permanent_registers.add(reg)
                 return reg
         raise RuntimeError(
             f"Register exhaustion: all {self.REGISTER_COUNT} registers are in use"
@@ -82,6 +86,8 @@ class Bytecoder:
     def rfree(self, reg):
         if reg not in self.allocated_registers:
             raise ValueError(f"Register {reg} is not allocated")
+        if reg in self.permanent_registers:
+            return
         self.allocated_registers.remove(reg)
 
     def recursive_bytecoder(self, node):
@@ -90,9 +96,7 @@ class Bytecoder:
             return [Opcodes.LOAD_CONST, reg, node["value"], 0], reg
 
         elif node["type"] == "Identifier":
-            slot = self.variable_slot[node["name"]]
-            reg = self.ralloc()
-            return [Opcodes.LOAD_VAR, reg, slot, 0], reg
+            return [], self.variable_register[node["name"]]
 
         elif node["type"] == "List":
             if node["comp"] is not None:
@@ -140,8 +144,9 @@ class Bytecoder:
 
     def generate_code(self):
         self.bytecode = []
-        self.variable_slot = {}
+        self.variable_register = {}
         self.allocated_registers.clear()
+        self.permanent_registers.clear()
         self.code_list = self.AST["body"]
         for node in self.code_list:
             match node["type"]:
@@ -151,24 +156,25 @@ class Bytecoder:
                             f"Unsupported declaration kind: {node['kind']}"
                         )
                     name = node["id"]["name"]
-                    slot = len(self.variable_slot)
-                    self.variable_slot[name] = slot
+                    if name not in self.variable_register:
+                        self.variable_register[name] = self.ralloc(var=True)
+                    variable_reg = self.variable_register[name]
                     expression_code, result_reg = self.recursive_bytecoder(
                         node["init"]
                     )
                     self.bytecode.extend(
-                        expression_code + [Opcodes.STORE_VAR, slot, result_reg, 0]
+                        expression_code + [Opcodes.MOVE, variable_reg, result_reg, 0]
                     )
                     self.rfree(result_reg)
 
                 case "AssignmentStatement":
                     name = node["target"]["name"]
-                    slot = self.variable_slot[name]
+                    variable_reg = self.variable_register[name]
                     expression_code, result_reg = self.recursive_bytecoder(
                         node["value"]
                     )
                     self.bytecode.extend(
-                        expression_code + [Opcodes.STORE_VAR, slot, result_reg, 0]
+                        expression_code + [Opcodes.MOVE, variable_reg, result_reg, 0]
                     )
                     self.rfree(result_reg)
 

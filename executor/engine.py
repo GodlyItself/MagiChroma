@@ -2,9 +2,9 @@
 The Inbuilt Class-1 Engine
 """
 
-from bytecode.bytecode import Opcodes
+from bytecode.bytecode import Bytecoder, Opcodes
 
-registers = [0] * 16 #The number of total variables, to edit here also edit bytecode.py:29
+registers = [0] * Bytecoder.REGISTER_COUNT
 variables = [] #Variables slot
 
 def execute(code: list[object]) -> None:
@@ -30,6 +30,9 @@ def execute(code: list[object]) -> None:
                 if registers[a] >= len(variables):
                     variables.extend([None] * (registers[a] + 1 - len(variables)))
                 variables[a] = registers[b]
+
+            case Opcodes.MOVE:
+                registers[a] = registers[b]
 
             case Opcodes.ADD:
                 registers[a] = registers[b] + registers[c]

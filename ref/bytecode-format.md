@@ -21,7 +21,12 @@ The trailing 0 is present as each opcode must have 4 parts
 LOAD_CONST [register] [value] 0
 LOAD_VAR [register] [slot] 0
 STORE_VAR [slot] [register] 0
+MOVE [destination register] [source register] 0
 ```
+
+Locals keep their assigned register for their lifetime. `MOVE` initializes or
+updates a local register; identifier expressions refer to that register
+directly.
 
 ## Debugging
 
