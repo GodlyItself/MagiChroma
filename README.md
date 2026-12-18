@@ -1,28 +1,11 @@
-# MagiChrome
-A new language I've been making.
+# MagiChroma
 
-## Parser AST
+MagiChroma is an interpreted, dynamically typed language.
 
-The parser returns dictionaries with a `type` field. Every expression is a
-typed node, and statement bodies are arrays of nodes:
+>The language is still highly in development.
 
-- `Program` and `BlockStatement`: `body`
-- `VariableDeclaration`: `kind`, `id`, `annotation`, `init`
-- `FunctionDeclaration`: `id`, `params`, `body`; each `Parameter` has an
-  `id` and `annotation`
-- `IfStatement`: `test`, `consequent`, `alternate`
-- `ForStatement`: `test`, `body`
-- `AssignmentStatement`: `target`, `value`
-- `ExpressionStatement`: `expression`
-- `ArrowFunction`: `id`, `params`, `body`, `expression`
-- `BinaryExpression`: `operator`, `left`, `right`
-- `UnaryExpression`: `operator`, `argument`
-- `CallExpression`: `callee`, `arguments`
-- `Identifier`, `NumericLiteral`, `StringLiteral`: `name` or `value`
+## WORKINGS
 
-An `if`/`elif` chain is represented as nested `IfStatement` nodes in
-`alternate`; the final `else` is a `BlockStatement`, or `null` when absent.
-
-Semicolons are optional statement terminators; line endings also separate
-statements. Line breaks after an operator or argument comma continue the
-current expression.
+The language starts off by `cli.py`. It calls [`lexer\lexer.py`'s `lexer()` function](./lexer/lexer.py) to "lex" the code.
+Once it returns the tokens, those tokens are fed to [`parser\parser.py`](./parser/parser.py).
+The AST from that is fed to

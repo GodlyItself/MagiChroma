@@ -9,8 +9,6 @@ def AST(code):
 
 class Opcodes(Enum):
     LOAD_CONST = auto()
-    LOAD_VAR = auto()
-    STORE_VAR = auto()
     ADD = auto()
     ADD_D = auto()
     SUB = auto()
@@ -39,14 +37,13 @@ class Bytecoder:
     It is used to convert AST from `parser.py` to bytecode for the VM
     """
 
-    REGISTER_COUNT = 16
-
     def __init__(self):
         self.AST: dict = {} #the AST input
         self.code_list = [] #the final opcode-operands list
         self.variable_register: dict[str, int] = {}
         self.allocated_registers: set[int] = set()
         self.permanent_registers: set[int] = set()
+        self.register_count = 0
         self.bytecode: list[object] = []
 
     def num(self, s):
@@ -73,15 +70,14 @@ class Bytecoder:
         self.AST = ast
 
     def ralloc(self, var=False):
-        for reg in range(self.REGISTER_COUNT):
-            if reg not in self.allocated_registers:
-                self.allocated_registers.add(reg)
-                if var:
-                    self.permanent_registers.add(reg)
-                return reg
-        raise RuntimeError(
-            f"Register exhaustion: all {self.REGISTER_COUNT} registers are in use"
-        )
+        reg = 0
+        while reg in self.allocated_registers:
+            reg += 1
+        self.allocated_registers.add(reg)
+        if var:
+            self.permanent_registers.add(reg)
+        self.register_count = max(self.register_count, reg + 1)
+        return reg
 
     def rfree(self, reg):
         if reg not in self.allocated_registers:
@@ -90,13 +86,16 @@ class Bytecoder:
             return
         self.allocated_registers.remove(reg)
 
-    def recursive_bytecoder(self, node):
+    def recursive_bytecoder(self, node, target_reg=None):
         if node["type"] == "NumericLiteral":
-            reg = self.ralloc()
+            reg = target_reg if target_reg is not None else self.ralloc()
             return [Opcodes.LOAD_CONST, reg, node["value"], 0], reg
 
         elif node["type"] == "Identifier":
-            return [], self.variable_register[node["name"]]
+            source_reg = self.variable_register[node["name"]]
+            if target_reg is None or target_reg == source_reg:
+                return [], source_reg
+            return [Opcodes.MOVE, target_reg, source_reg, 0], target_reg
 
         elif node["type"] == "List":
             if node["comp"] is not None:
@@ -114,23 +113,32 @@ class Bytecoder:
             return code, list_reg
 
         elif node["type"] == "BinaryExpression":
-            left_code, left_reg = self.recursive_bytecoder(node["left"])
-            right_code, right_reg = self.recursive_bytecoder(node["right"])
             match node["operator"]:
                 case "+":
-                    opcode = Opcodes.ADD
+                    opcode, immediate_opcode = Opcodes.ADD, Opcodes.ADD_D
                 case "-":
-                    opcode = Opcodes.SUB
+                    opcode, immediate_opcode = Opcodes.SUB, Opcodes.SUB_D
                 case "*":
-                    opcode = Opcodes.MUL
+                    opcode, immediate_opcode = Opcodes.MUL, Opcodes.MUL_D
                 case "/":
-                    opcode = Opcodes.DIV
+                    opcode, immediate_opcode = Opcodes.DIV, Opcodes.DIV_D
                 case operator : #for any other operator hgima
-                    self.rfree(right_reg)
-                    self.rfree(left_reg)
                     raise ValueError(f"Unsupported binary operator: {operator}")
 
-            result_reg = self.ralloc()
+            left = node["left"]
+            right = node["right"]
+            if left["type"] == "NumericLiteral" and right["type"] == "NumericLiteral":
+                result_reg = target_reg if target_reg is not None else self.ralloc()
+                return [
+                    immediate_opcode,
+                    result_reg,
+                    left["value"],
+                    right["value"],
+                ], result_reg
+
+            left_code, left_reg = self.recursive_bytecoder(left)
+            right_code, right_reg = self.recursive_bytecoder(right)
+            result_reg = target_reg if target_reg is not None else self.ralloc()
             code = (
                 left_code
                 + right_code
@@ -147,6 +155,7 @@ class Bytecoder:
         self.variable_register = {}
         self.allocated_registers.clear()
         self.permanent_registers.clear()
+        self.register_count = 0
         self.code_list = self.AST["body"]
         for node in self.code_list:
             match node["type"]:
@@ -160,22 +169,18 @@ class Bytecoder:
                         self.variable_register[name] = self.ralloc(var=True)
                     variable_reg = self.variable_register[name]
                     expression_code, result_reg = self.recursive_bytecoder(
-                        node["init"]
+                        node["init"], variable_reg
                     )
-                    self.bytecode.extend(
-                        expression_code + [Opcodes.MOVE, variable_reg, result_reg, 0]
-                    )
+                    self.bytecode.extend(expression_code)
                     self.rfree(result_reg)
 
                 case "AssignmentStatement":
                     name = node["target"]["name"]
                     variable_reg = self.variable_register[name]
                     expression_code, result_reg = self.recursive_bytecoder(
-                        node["value"]
+                        node["value"], variable_reg
                     )
-                    self.bytecode.extend(
-                        expression_code + [Opcodes.MOVE, variable_reg, result_reg, 0]
-                    )
+                    self.bytecode.extend(expression_code)
                     self.rfree(result_reg)
 
                 case "ExpressionStatement":

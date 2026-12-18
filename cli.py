@@ -13,11 +13,9 @@ def AST(code):
 
 test_arithmetic = [
     Opcodes.LOAD_CONST, 0, 100, 0,
-    Opcodes.NEWLIST, 0, 0, 0,
-    Opcodes.STORE_VAR, 0, 0, 0,
     Opcodes.LOAD_CONST, 1, 10, 0,
-    Opcodes.LIST_APPEND, 0, 1, 0,
-    Opcodes.PRINT, 0, 0, 0
+    Opcodes.ADD, 2, 0, 1,
+    Opcodes.PRINT_VALUE, 2, 0, 0,
 ]
 
 if __name__ == "__main__":
@@ -43,7 +41,7 @@ if __name__ == "__main__":
         compiled = bytecode(input_stream)
         print(compiled)
         print(empty)
-        execute(test_arithmetic)
+        execute(compiled)
     except KeyboardInterrupt:
         print("Program Stopped Successfully.")
         console.print_exception(extra_lines=3, show_locals=True)
