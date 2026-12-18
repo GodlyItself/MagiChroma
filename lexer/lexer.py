@@ -1,4 +1,19 @@
+import re
+
 from .token_list import tokens
+
+
+_DIGITS = r"[0-9](?:_?[0-9])*"
+_EXPONENT = rf"[eE][+-]?{_DIGITS}"
+_NUMBER = re.compile(
+    rf"(?:"
+    rf"0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*"
+    rf"|0[bB][01](?:_?[01])*"
+    rf"|0[oO][0-7](?:_?[0-7])*"
+    rf"|{_DIGITS}(?:\.(?:{_DIGITS})?)?(?:{_EXPONENT})?[jJ]?"
+    rf"|\.(?:{_DIGITS})(?:{_EXPONENT})?[jJ]?"
+    rf")"
+)
 
 
 def lexer(code: str):
@@ -47,6 +62,19 @@ def lexer(code: str):
             tokens_list.append(code[start:cursor])
             continue
 
+        # Keep numeric literals as one token, including decimal and imaginary forms.
+        if char.isdigit() or (
+            char == "." and cursor + 1 < length and code[cursor + 1].isdigit()
+        ):
+            match = _NUMBER.match(code, cursor)
+            if match is None:
+                raise SyntaxError(f"Invalid number starting at position {cursor}")
+            cursor = match.end()
+            if cursor < length and (code[cursor].isalnum() or code[cursor] == "_"):
+                raise SyntaxError(f"Invalid number starting at position {match.start()}")
+            tokens_list.append(match.group())
+            continue
+
         # Match multi-character or single-character operators.
         matched_operator = False
         for op in operators:
@@ -70,15 +98,6 @@ def lexer(code: str):
                 tokens_list.append(tokens[word])
             else:
                 tokens_list.append(word)
-            continue
-
-        # Handle numbers.
-        if char.isdigit():
-            number = ""
-            while cursor < length and code[cursor].isdigit():
-                number += code[cursor]
-                cursor += 1
-            tokens_list.append(number)
             continue
 
         raise SyntaxError(f"Unexpected character: {char}")

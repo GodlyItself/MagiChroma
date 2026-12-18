@@ -9,6 +9,7 @@ from .utils_parser import (
     expect,
     is_identifier,
     is_number,
+    number_value,
     _skip_eols,
 )
 
@@ -178,7 +179,7 @@ def parse_expression(condition=False, min_binding_power=0):
         )
 
     elif is_number(token):
-        left = node("NumericLiteral", value=token)
+        left = node("NumericLiteral", value=number_value(token))
         consume()
 
     elif token.startswith(("'", '"')):

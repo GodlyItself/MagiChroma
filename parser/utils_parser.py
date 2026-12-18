@@ -1,13 +1,24 @@
+import ast
 from contextvars import ContextVar
 
 from lexer.token_list import tokens
 
+
+def number_value(string):
+    value = ast.literal_eval(string)
+    if type(value) not in (int, float, complex):
+        raise ValueError(f"Not a numeric literal: {string}")
+    return value
+
+
 def is_number(string):
     try:
-        complex(string)
+        number_value(string)
         return True
-    except (ValueError, TypeError):
+    except (SyntaxError, ValueError, TypeError):
         return False
+
+
 TOKEN_TEXT = {token_type: text for text, token_type in tokens.items()}
 BINDING_POWER = {
     "OR_OR": 10,
