@@ -35,13 +35,13 @@ if __name__ == "__main__":
         empty = "\n" * 3
 
         input_stream =\
-    """ let x = 0; let y = 1; x = 2"""
+    """ let x = x ** 1"""
         # print(lexer.lexer(input_stream))
-        # pprint(parser.parse(lexer.lexer(input_stream)))
-        compiled = bytecode(input_stream)
-        print(compiled)
+        pprint(parser.parse(lexer.lexer(input_stream)))
+        # compiled = bytecode(input_stream)
+        # print(compiled)
         print(empty)
-        execute(compiled)
+        # execute(compiled)
     except KeyboardInterrupt:
         print("Program Stopped Successfully.")
         console.print_exception(extra_lines=3, show_locals=True)
