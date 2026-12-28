@@ -1,5 +1,5 @@
 """
-The Inbuilt Class-1 Engine
+The Inbuilt Engine
 """
 
 from bytecode.bytecode import Opcodes
@@ -17,6 +17,8 @@ REGISTER_OPERANDS = {
     Opcodes.MUL_D: (0,),
     Opcodes.DIV: (0, 1, 2),
     Opcodes.DIV_D: (0,),
+    Opcodes.POW: (0, 1, 2),
+    Opcodes.POW_D: (0,),
     Opcodes.PRINT_VALUE: (0,),
     Opcodes.PRINT_VARIABLE: (0,),
     Opcodes.EQ: (0, 1, 2),
@@ -81,6 +83,12 @@ def execute(code: list[object]) -> None:
 
             case Opcodes.DIV_D:
                 registers[a] = b / c
+
+            case Opcodes.POW:
+                registers[a] = registers[b] ** registers[c]
+
+            case Opcodes.POW_D:
+                registers[a] = b ** c
 
             case Opcodes.PRINT_VALUE:
                 print(registers[a])

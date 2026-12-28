@@ -15,6 +15,8 @@ MUL [result_reg] [A] [B]
 MUL_D [result_reg] [valueA] [valueB]
 DIV [result_reg] [A] [B]
 DIV_D [result_reg] [valueA] [valueB]
+POW [result_reg] [A] [B] //A**B
+POW_D [result_reg] [valueA] [valueB]
 ```
 
 The `_D` variants use immediate values instead of source registers.

@@ -17,6 +17,8 @@ class Opcodes(Enum):
     MUL_D = auto()
     DIV = auto()
     DIV_D = auto()
+    POW = auto()
+    POW_D = auto()
     PRINT_VALUE = auto()
     PRINT_VARIABLE = auto()
     EQ = auto()
@@ -113,17 +115,28 @@ class Bytecoder:
             return code, list_reg
 
         elif node["type"] == "BinaryExpression":
-            match node["operator"]:
+            operator = node["operator"]
+
+            match operator:
                 case "+":
-                    opcode, immediate_opcode = Opcodes.ADD, Opcodes.ADD_D
+                    register_opcode = Opcodes.ADD
+                    immediate_opcode = Opcodes.ADD_D
                 case "-":
-                    opcode, immediate_opcode = Opcodes.SUB, Opcodes.SUB_D
+                    register_opcode = Opcodes.SUB
+                    immediate_opcode = Opcodes.SUB_D
                 case "*":
-                    opcode, immediate_opcode = Opcodes.MUL, Opcodes.MUL_D
+                    register_opcode = Opcodes.MUL
+                    immediate_opcode = Opcodes.MUL_D
                 case "/":
-                    opcode, immediate_opcode = Opcodes.DIV, Opcodes.DIV_D
-                case operator : #for any other operator hgima
-                    raise ValueError(f"Unsupported binary operator: {operator}")
+                    register_opcode = Opcodes.DIV
+                    immediate_opcode = Opcodes.DIV_D
+                case "**":
+                    register_opcode = Opcodes.POW
+                    immediate_opcode = Opcodes.POW_D
+                case _:
+                    raise ValueError(
+                        f"Unsupported binary operator: {operator}"
+                    )
 
             left = node["left"]
             right = node["right"]
@@ -142,7 +155,7 @@ class Bytecoder:
             code = (
                 left_code
                 + right_code
-                + [opcode, result_reg, left_reg, right_reg]
+                + [register_opcode, result_reg, left_reg, right_reg]
             )
             self.rfree(left_reg)
             self.rfree(right_reg)
