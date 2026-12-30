@@ -7,16 +7,7 @@ The format for mgc bytecode is `OPCODE OPERAND1 OPERAND2 OPERAND3` and in cases 
 ## Artihmatic
 
 ```opcode
-ADD [result_reg] [A] [B]
-ADD_D [result_reg] [valueA] [valueB]
-SUB [result_reg] [A] [B]
-SUB_D [result_reg] [valueA] [valueB]
-MUL [result_reg] [A] [B]
-MUL_D [result_reg] [valueA] [valueB]
-DIV [result_reg] [A] [B]
-DIV_D [result_reg] [valueA] [valueB]
-POW [result_reg] [A] [B] //A**B
-POW_D [result_reg] [valueA] [valueB]
+
 ```
 
 The `_D` variants use immediate values instead of source registers.

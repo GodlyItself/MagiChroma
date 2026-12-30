@@ -1,0 +1,27 @@
+from enum import Enum, auto
+
+
+class Opcodes(Enum):
+    LOAD_CONST = auto()
+    ADDr = auto()
+    ADD = auto()
+    SUBr = auto()
+    SUB = auto()
+    MULr = auto()
+    MUL = auto()
+    DIVr = auto()
+    DIV = auto()
+    POWr = auto()
+    POW = auto()
+    PRINT_VALUE = auto()
+    PRINT_VARIABLE = auto()
+    EQr = auto()
+    EQ = auto()
+    LTr = auto()
+    LT = auto()
+    NOTr = auto()
+    JMPr = auto()
+    JMP = auto()
+    JIF = auto()
+    MOVE = auto()
+    RETURNr = auto()

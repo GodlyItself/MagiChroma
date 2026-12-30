@@ -11,4 +11,6 @@ test_engine.py
 test_expression.py
 test_parser.py
 SYNTAX.mgc
+bytecode/
+executor/
 # no more vsc tunnel 😭

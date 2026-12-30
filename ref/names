@@ -1,0 +1,5 @@
+• Arc: Bytecode interpreter
+• Capacitor: Baseline compiler
+• Cyclotron: Mid-tier optimizer
+• Reactor: Top-tier optimizer
+• Singularity: Garbage collector
